@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coffee Roasting Tracker</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0;
+            margin: 0;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        header {
+            width: 100%;
+            background-color: #3d3a33;
+            color: white;
+            padding: 10px 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center; /* Center nav items */
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        header nav a {
+            color: white;
+            text-decoration: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+            margin: 0 10px;
+        }
+        header nav a:hover, header nav a.active {
+            background-color: #5a554a;
+        }
+        .page {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 650px; /* Slightly wider for new inputs */
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        h1, h2 {
+            color: #5a3d2b;
+        }
+        h3 {
+            text-align: left;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-top: 30px;
+        }
+        .timer-display {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #2c3e50;
+        }
+        .dev-timer-display {
+            font-size: 2em;
+            font-weight: bold;
+            margin-top: 10px;
+            color: #e74c3c;
+        }
+        .dev-time-reference {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            margin-top: 5px;
+            height: 1.2em;
+        }
+        .controls, .dev-time-settings, .history-controls, .batch-info-tracker {
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            align-items: center;
+        }
+        button, select, input {
+            font-size: 1em;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .container button {
+            padding: 10px 15px;
+            background-color: #5a3d2b;
+            color: white;
+            transition: background-color 0.3s ease;
+        }
+        .container button:hover:not(:disabled) {
+            background-color: #7b5b4a;
+        }
+        .container button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .container select, .container input[type="number"], .container input[type="text"] {
+            padding: 10px 15px;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            color: #333;
+        }
+        .history-list {
+            text-align: left;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            border-top: 1px solid #eee;
+            padding-top: 10px;
+        }
+        .history-item {
+            background-color: #f0f0f0;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .history-item-buttons button {
+            padding: 5px 10px;
+            font-size: 0.9em;
+            margin-left: 5px;
+        }
+        .history-item-buttons .load-roast { background-color: #3498db; }
+        .history-item-buttons .load-roast:hover { background-color: #2980b9; }
+        .history-item-buttons .delete-roast { background-color: #e74c3c; }
+        .history-item-buttons .delete-roast:hover { background-color: #c0392b; }
+        .dev-time-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        .dev-time-table th, .dev-time-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        .dev-time-table th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        #reference-page .container {
+            max-width: 800px;
+            text-align: left;
+        }
+        #reference-page p, #reference-page li {
+            line-height: 1.6;
+        }
+        #reference-page ul {
+            padding-left: 20px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <a href="#" id="nav-tracker" class="active">Трекер</a>
+            <a href="#" id="nav-reference">Справка по ростеру</a>
+        </nav>
+    </header>
+
+    <div id="tracker-page" class="page">
+        <div class="container">
+            <h1>Отслеживание обжарки кофе</h1>
+            
+            <div class="batch-info-tracker">
+                <input type="text" id="farmName" placeholder="Ферма / Лот">
+                <input type="number" id="batchWeight" placeholder="Вес (г)">
+            </div>
+
+            <div class="controls">
+                <label for="roastLevel">Степень обжарки:</label>
+                <select id="roastLevel">
+                    <option value="light_cinnamon">Light / Cinnamon</option>
+                    <option value="light_new_england">Light / New England</option>
+                    <option value="city">City (светлая)</option>
+                    <option value="city_plus">City+ (светлая-средняя)</option>
+                    <option value="full_city">Full City (средняя)</option>
+                    <option value="full_city_plus">Full City+ (средне-тёмная)</option>
+                    <option value="vienna">Vienna (тёмная)</option>
+                    <option value="french_roast">French Roast</option>
+                </select>
+                <button id="startButton">Начать обжарку</button>
+                <button id="maillardButton" disabled>Майяр</button>
+                <button id="firstCrackButton" disabled>Первый крэк</button>
+                <button id="finishButton" disabled>Закончить обжарку</button>
+            </div>
+            <h2>Общее время обжарки</h2>
+            <div id="mainTimer" class="timer-display">00:00</div>
+            <h2>Время развития (обратный отсчет)</h2>
+            <div id="devTimer" class="dev-timer-display">--:--</div>
+            <div id="devTimeReference" class="dev-time-reference"></div>
+            <div class="dev-time-settings">
+                <label for="devTimeInput">Корректировка +/- (сек):</label>
+                <input type="number" id="devTimeInput" placeholder="0">
+                <button id="applyDevTimeButton">Применить</button>
+            </div>
+        </div>
+        <div class="container">
+            <h2>История обжарок</h2>
+            <div class="history-controls">
+                <button id="clearHistoryButton">Очистить историю</button>
+            </div>
+            <div id="roastHistory" class="history-list">
+                <p>Нет сохраненных обжарок.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="reference-page" class="page" style="display: none;">
+        <div class="container">
+            <h2>Hiveroaster Casabel: Инструкция и FAQ</h2>
+            
+            <h3>Эталонный профиль для City Roast (150 г)</h3>
+            <p>Этот профиль — хорошая отправная точка для получения сбалансированной чашки.</p>
+            <table class="dev-time-table">
+                <thead><tr><th>Фаза</th><th>Время</th><th>Что происходит</th></tr></thead>
+                <tbody>
+                    <tr><td>Разгон (Ramp up)</td><td>0:00–1:30</td><td>Активный нагрев ростера.</td></tr>
+                    <tr><td>Сушка (Drying)</td><td>1:30–4:00</td><td>Зерно теряет влагу, желтеет.</td></tr>
+                    <tr><td>Начало Майяра</td><td>4:00–4:30</td><td>Появляется запах хлеба, цвет темнеет. Нажмите кнопку "Майяр".</td></tr>
+                    <tr><td>Первый крэк</td><td>7:30–8:00</td><td>Зерно начинает трещать. Нажмите "Первый крэк".</td></tr>
+                    <tr><td>Развитие (Development)</td><td>1:10–1:20</td><td>Это время для второго таймера, формируется вкус.</td></tr>
+                    <tr><td>Выгрузка</td><td>8:40–9:20</td><td>Нажмите "Закончить обжарку" и быстро охладите зерно.</td></tr>
+                </tbody>
+            </table>
+
+            <h3>Часто задаваемые вопросы (FAQ)</h3>
+            <p><strong>Вопрос: Почему моя обжарка занимает слишком много времени (первый крэк на 9-10 минуте)?</strong></p>
+            <p><strong>Ответ:</strong> Скорее всего, дело в недостаточной мощности плиты или плохой теплопередаче. Ростер медленнее набирает нужную температуру. Попробуйте увеличить мощность в первые минуты обжарки, чтобы фаза сушки не превышала 4-5 минут.</p>
+
+            <p><strong>Вопрос: Почему в кофе много кислотности, но мало сладости?</strong></p>
+            <p><strong>Ответ:</strong> Вероятно, путь до первого крэка был слишком долгим. Когда фазы до крэка затягиваются, сладость успевает "выгореть", а кислотность, наоборот, становится доминирующей. Постарайтесь достичь первого крэка в пределах 8-9 минут.</p>
+
+            <p><strong>Вопрос: Как использовать проценты развития из старой таблицы?</strong></p>
+            <p><strong>Ответ:</strong> Приложение теперь делает это за вас! Когда вы нажимаете "Первый крэк", оно автоматически рассчитывает время развития на основе выбранного профиля. Вы можете скорректировать это время с помощью поля "+/-". Вот шпаргалка, которая используется в расчетах:</p>
+            <table class="dev-time-table">
+                 <thead><tr><th>Степень обжарки</th><th>% развития (используемый)</th></tr></thead>
+                 <tbody>
+                    <tr><td>Light / Cinnamon</td><td>10 %</td></tr>
+                    <tr><td>Light / New England</td><td>12 %</td></tr>
+                    <tr><td>City (светлая)</td><td>15 %</td></tr>
+                    <tr><td>City+ (светлая-средняя)</td><td>18 %</td></tr>
+                    <tr><td>Full City (средняя)</td><td>21 %</td></tr>
+                    <tr><td>Full City+ (средне-тёмная)</td><td>25 %</td></tr>
+                    <tr><td>Vienna (тёмная)</td><td>32 %</td></tr>
+                    <tr><td>French Roast</td><td>40 %</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script>
+        const roastLevels = {
+            light_cinnamon: { name: "Light / Cinnamon", devPercent: 10 },
+            light_new_england: { name: "Light / New England", devPercent: 12 },
+            city: { name: "City (светлая)", devPercent: 15 },
+            city_plus: { name: "City+ (светлая-средняя)", devPercent: 18 },
+            full_city: { name: "Full City (средняя)", devPercent: 21 },
+            full_city_plus: { name: "Full City+ (средне-тёмная)", devPercent: 25 },
+            vienna: { name: "Vienna (тёмная)", devPercent: 32 },
+            french_roast: { name: "French Roast", devPercent: 40 }
+        };
+
+        let mainTimerInterval;
+        let mainTimeElapsed = 0;
+        let devTimeRemaining = 0;
+        let firstCrackTime = 0;
+        let maillardTime = 0;
+        let isRoasting = false;
+        let isFirstCrack = false;
+        let selectedRoastLevelKey = 'city';
+        let devTimeAdjustment = 0;
+        let configuredDevTime = 'Авто';
+
+        // DOM Elements
+        const mainTimerDisplay = document.getElementById('mainTimer');
+        const devTimerDisplay = document.getElementById('devTimer');
+        const devTimeReference = document.getElementById('devTimeReference');
+        const roastLevelSelect = document.getElementById('roastLevel');
+        const startButton = document.getElementById('startButton');
+        const maillardButton = document.getElementById('maillardButton');
+        const firstCrackButton = document.getElementById('firstCrackButton');
+        const finishButton = document.getElementById('finishButton');
+        const devTimeInput = document.getElementById('devTimeInput');
+        const applyDevTimeButton = document.getElementById('applyDevTimeButton');
+        const roastHistoryDiv = document.getElementById('roastHistory');
+        const clearHistoryButton = document.getElementById('clearHistoryButton');
+        
+        // Page and new batch info elements
+        const farmNameInput = document.getElementById('farmName');
+        const batchWeightInput = document.getElementById('batchWeight');
+        const navTracker = document.getElementById('nav-tracker');
+        const navReference = document.getElementById('nav-reference');
+        const trackerPage = document.getElementById('tracker-page');
+        const referencePage = document.getElementById('reference-page');
+
+        function formatTime(seconds) {
+            if (seconds === null || seconds === undefined || isNaN(seconds) || seconds === 'N/A') return 'N/A';
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+        }
+
+        function updateTimers() {
+            mainTimerDisplay.textContent = formatTime(mainTimeElapsed);
+            if (isFirstCrack) {
+                devTimerDisplay.textContent = formatTime(Math.max(0, devTimeRemaining));
+                if (devTimeRemaining <= 0) {
+                    devTimerDisplay.style.color = 'green';
+                }
+            } else {
+                 devTimerDisplay.textContent = '--:--';
+            }
+        }
+
+        function startMainTimer() {
+            mainTimerInterval = setInterval(() => {
+                mainTimeElapsed++;
+                if (isFirstCrack && devTimeRemaining > 0) {
+                    devTimeRemaining--;
+                }
+                updateTimers();
+            }, 1000);
+        }
+
+        function stopTimers() {
+            clearInterval(mainTimerInterval);
+        }
+
+        function resetState() {
+            stopTimers();
+            mainTimeElapsed = 0;
+            devTimeRemaining = 0;
+            firstCrackTime = 0;
+            maillardTime = 0;
+            devTimeAdjustment = 0;
+            isRoasting = false;
+            isFirstCrack = false;
+            configuredDevTime = 'Авто';
+
+            mainTimerDisplay.textContent = '00:00';
+            devTimerDisplay.textContent = '--:--';
+            devTimeReference.textContent = '';
+            devTimerDisplay.style.color = '#e74c3c';
+            devTimeInput.value = '';
+            
+            startButton.disabled = false;
+            maillardButton.disabled = true;
+            firstCrackButton.disabled = true;
+            finishButton.disabled = true;
+            roastLevelSelect.disabled = false;
+            devTimeInput.disabled = false;
+            applyDevTimeButton.disabled = false;
+            farmNameInput.disabled = false;
+            batchWeightInput.disabled = false;
+        }
+
+        function saveRoast() {
+            const history = JSON.parse(localStorage.getItem('roastHistory') || '[]');
+            const newRoast = {
+                id: Date.now(),
+                date: new Date().toLocaleString(),
+                farm: farmNameInput.value || 'N/A',
+                weight: batchWeightInput.value || 'N/A',
+                roaster: 'Hiveroaster Casabel',
+                roastLevel: roastLevels[selectedRoastLevelKey].name,
+                totalTime: mainTimeElapsed,
+                maillardAt: maillardTime > 0 ? maillardTime : 'N/A',
+                firstCrackAt: firstCrackTime > 0 ? firstCrackTime : 'N/A',
+                developmentTimeConfigured: configuredDevTime,
+            };
+            history.unshift(newRoast);
+            localStorage.setItem('roastHistory', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const history = JSON.parse(localStorage.getItem('roastHistory') || '[]');
+            roastHistoryDiv.innerHTML = '';
+            if (history.length === 0) {
+                roastHistoryDiv.innerHTML = '<p>Нет сохраненных обжарок.</p>';
+                return;
+            }
+            history.forEach(roast => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+
+                const timeUntilDevEnd = (roast.firstCrackAt !== 'N/A' && roast.developmentTimeConfigured !== 'Авто') ? roast.firstCrackAt + roast.developmentTimeConfigured : 'N/A';
+
+                item.innerHTML = `
+                    <div>
+                        <strong>${roast.date}</strong><br>
+                        ${roast.farm}, ${roast.weight}г (${roast.roastLevel})<br>
+                        <hr style="border: none; border-top: 1px dotted #ccc; margin: 5px 0;">
+                        Общее время: <strong>${formatTime(roast.totalTime)}</strong><br>
+                        Время до конца развития: ${formatTime(timeUntilDevEnd)}<br>
+                        Майяр: ${formatTime(roast.maillardAt)}<br>
+                        Первый крэк: ${formatTime(roast.firstCrackAt)}<br>
+                        Время развития: ${formatTime(roast.developmentTimeConfigured)}
+                    </div>
+                    <div class="history-item-buttons">
+                        <button data-id="${roast.id}" class="load-roast">Загрузить</button>
+                        <button data-id="${roast.id}" class="delete-roast">Удалить</button>
+                    </div>
+                `;
+                roastHistoryDiv.appendChild(item);
+            });
+
+            document.querySelectorAll('.load-roast').forEach(button => {
+                button.addEventListener('click', (event) => {
+                    if(isRoasting) {
+                        alert("Нельзя загружать профиль во время обжарки.");
+                        return;
+                    }
+                    const idToLoad = parseInt(event.target.dataset.id, 10);
+                    const selectedRoast = history.find(r => r.id === idToLoad);
+                    if (selectedRoast) {
+                        const key = Object.keys(roastLevels).find(k => roastLevels[k].name === selectedRoast.roastLevel);
+                        if (key) roastLevelSelect.value = key;
+                        farmNameInput.value = selectedRoast.farm !== 'N/A' ? selectedRoast.farm : '';
+                        batchWeightInput.value = selectedRoast.weight !== 'N/A' ? selectedRoast.weight : '';
+                        devTimeInput.value = '';
+                        applyDevTimeButton.click();
+                    }
+                });
+            });
+
+            document.querySelectorAll('.delete-roast').forEach(button => {
+                button.addEventListener('click', (event) => {
+                    if (confirm('Вы уверены, что хотите удалить эту обжарку из истории?')) {
+                        const idToDelete = parseInt(event.target.dataset.id, 10);
+                        const updatedHistory = history.filter(roast => roast.id !== idToDelete);
+                        localStorage.setItem('roastHistory', JSON.stringify(updatedHistory));
+                        renderHistory();
+                    }
+                });
+            });
+        }
+        
+        function saveBatchInfo() {
+            localStorage.setItem('batchInfo', JSON.stringify({
+                farm: farmNameInput.value,
+                weight: batchWeightInput.value,
+            }));
+        }
+
+        function loadBatchInfo() {
+            const batchInfo = JSON.parse(localStorage.getItem('batchInfo') || '{}');
+            farmNameInput.value = batchInfo.farm || '';
+            batchWeightInput.value = batchInfo.weight || '';
+        }
+
+        // Event Listeners
+        farmNameInput.addEventListener('input', saveBatchInfo);
+        batchWeightInput.addEventListener('input', saveBatchInfo);
+        
+        navTracker.addEventListener('click', (e) => {
+            e.preventDefault();
+            trackerPage.style.display = 'flex';
+            referencePage.style.display = 'none';
+            navTracker.classList.add('active');
+            navReference.classList.remove('active');
+        });
+
+        navReference.addEventListener('click', (e) => {
+            e.preventDefault();
+            trackerPage.style.display = 'none';
+            referencePage.style.display = 'flex';
+            navTracker.classList.remove('active');
+            navReference.classList.add('active');
+        });
+
+        startButton.addEventListener('click', () => {
+            isRoasting = true;
+            mainTimeElapsed = 0;
+            updateTimers();
+            startMainTimer();
+
+            startButton.disabled = true;
+            maillardButton.disabled = false;
+            firstCrackButton.disabled = false;
+            finishButton.disabled = false;
+            roastLevelSelect.disabled = true;
+            devTimeInput.disabled = true;
+            applyDevTimeButton.disabled = true;
+            farmNameInput.disabled = true;
+            batchWeightInput.disabled = true;
+        });
+
+        maillardButton.addEventListener('click', () => {
+            if (isRoasting && maillardTime === 0) {
+                maillardTime = mainTimeElapsed;
+                maillardButton.disabled = true;
+            }
+        });
+
+        firstCrackButton.addEventListener('click', () => {
+            if (isRoasting && !isFirstCrack) {
+                firstCrackTime = mainTimeElapsed;
+                isFirstCrack = true;
+                
+                const level = roastLevels[selectedRoastLevelKey];
+                const calculatedDevTime = Math.round(firstCrackTime * (level.devPercent / 100));
+                const finalDevTime = Math.max(1, calculatedDevTime + devTimeAdjustment);
+                devTimeRemaining = finalDevTime;
+                configuredDevTime = finalDevTime;
+
+                devTimeReference.textContent = `(Расчет: ${formatTime(calculatedDevTime)}, Корр: ${devTimeAdjustment}с, Итог: ${formatTime(finalDevTime)})`;
+                
+                firstCrackButton.disabled = true;
+                devTimerDisplay.style.color = '#e74c3c';
+                updateTimers();
+            }
+        });
+
+        finishButton.addEventListener('click', () => {
+            if (isRoasting) {
+                saveRoast();
+                resetState();
+            }
+        });
+
+        roastLevelSelect.addEventListener('change', (event) => {
+            selectedRoastLevelKey = event.target.value;
+            devTimeInput.value = '';
+            applyDevTimeButton.click();
+        });
+
+        applyDevTimeButton.addEventListener('click', () => {
+            const adjustment = parseInt(devTimeInput.value, 10);
+            if (devTimeInput.value === '' || devTimeInput.value === '0') {
+                 devTimeAdjustment = 0;
+            } else if (!isNaN(adjustment)) {
+                devTimeAdjustment = adjustment;
+            } else {
+                alert('Пожалуйста, введите корректное число для корректировки (например, 10 или -5).');
+            }
+        });
+
+        clearHistoryButton.addEventListener('click', () => {
+            if (confirm('Вы уверены, что хотите очистить всю историю обжарок?')) {
+                localStorage.removeItem('roastHistory');
+                renderHistory();
+            }
+        });
+
+        // Initial setup
+        document.addEventListener('DOMContentLoaded', () => {
+            loadBatchInfo();
+            roastLevelSelect.value = selectedRoastLevelKey;
+            renderHistory();
+            resetState();
+        });
+    </script>
+</body>
+</html>
